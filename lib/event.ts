@@ -3,7 +3,7 @@ export const EVENT = {
   registrationOpens: "2026-12-01T00:00:00+03:00",
   votingOpens: "2027-01-15T08:00:00+03:00",   // PLACEHOLDER
   votingCloses: "2027-02-15T18:00:00+03:00",  // PLACEHOLDER
-  finale: "2027-03-01T18:00:00+03:00",        // PLACEHOLDER
+  finale: "2027-04-24T18:00:00+03:00",        // DATE from organisers (24 Apr 2027); TIME is a PLACEHOLDER
   phones: ["0731436453", "0721696454"],
 };
 export const DIVISIONS = [
