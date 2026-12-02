@@ -24,9 +24,16 @@ export async function POST(req: Request) {
     const up = await db.storage.from("contestant-photos").upload(photo_path, photo, { contentType: "image/jpeg" });
     if (up.error) return fail("Photo upload failed. Please try again.", 500);
   }
+  let thumb_path: string | null = null;
+  const th = f.get("thumb");
+  if (th instanceof Blob && th.size > 0 && th.size < 500_000) {
+    thumb_path = `fw-${crypto.randomUUID()}.jpg`;
+    const t = await db.storage.from("contestant-thumbs").upload(thumb_path, th, { contentType: "image/jpeg", cacheControl: "31536000" });
+    if (t.error) thumb_path = null;
+  }
   const links = g("links").split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).slice(0, 5);
   const { error } = await db.from("fashion_week_applications").insert({
-    kind, full_name: fullName, email, phone, constituency: loc.constituency, ward: loc.ward, bio: g("bio") || null, links, photo_path });
+    kind, full_name: fullName, email, phone, constituency: loc.constituency, ward: loc.ward, bio: g("bio") || null, links, photo_path, thumb_path });
   if (error) return fail("Could not save your application. Please try again.", 500);
   await notifyApplication({ kind: "Fashion Week " + kind, name: fullName, email, detail: kind });
   return NextResponse.json({ ok: true });

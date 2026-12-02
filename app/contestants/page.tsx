@@ -1,4 +1,5 @@
 import { adminClient } from "@/lib/supabase-server";
+import { thumbUrl } from "@/lib/media";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contestants – Mr & Miss Kericho 2027" };
 
@@ -6,9 +7,9 @@ export default async function Contestants() {
   const db = adminClient();
   const [{ data: divs }, { data: cs }] = await Promise.all([
     db.from("divisions").select("id, category, title").eq("is_active", true).order("id"),
-    db.from("public_contestants").select("id, division_id, contestant_no, display_name, photo_path").order("contestant_no"),
+    db.from("public_contestants").select("id, division_id, contestant_no, display_name, photo_path, thumb_path").order("contestant_no"),
   ]);
-  const { data: signed } = await db.storage.from("contestant-photos").createSignedUrls((cs ?? []).map((c) => c.photo_path), 3600);
+  const { data: signed } = await db.storage.from("contestant-photos").createSignedUrls((cs ?? []).filter((c) => !c.thumb_path).map((c) => c.photo_path), 3600);
   const photo = Object.fromEntries((signed ?? []).map((s) => [s.path, s.signedUrl]));
   const cats = [...new Set((divs ?? []).map((d) => d.category))];
   return (
@@ -27,7 +28,7 @@ export default async function Contestants() {
                   <ul className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
                     {list.map((c) => (
                       <li key={c.id} className="border border-gold/30">
-                        {photo[c.photo_path] && <img src={photo[c.photo_path]} alt={c.display_name} loading="lazy" className="aspect-[3/4] w-full object-cover" />}
+                        {(thumbUrl(c.thumb_path) ?? photo[c.photo_path]) && <img src={(thumbUrl(c.thumb_path) ?? photo[c.photo_path])!} alt={c.display_name} loading="lazy" className="aspect-[3/4] w-full object-cover" />}
                         <p className="p-2 text-sm"><span className="text-gold">#{c.contestant_no}</span> {c.display_name}</p>
                       </li>))}
                   </ul>)}

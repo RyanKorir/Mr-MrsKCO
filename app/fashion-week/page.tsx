@@ -1,44 +1,42 @@
-"use client";
-import { useState } from "react";
-import { compressImage } from "@/lib/image";
-import LocationFields from "@/components/LocationFields";
-const input = "w-full border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
+import { adminClient } from "@/lib/supabase-server";
+import { thumbUrl } from "@/lib/media";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Kericho Fashion Week 2027" };
 
-export default function FashionWeek() {
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [done, setDone] = useState(false);
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setErr(""); setBusy(true);
-    try {
-      const fd = new FormData(e.currentTarget);
-      const file = fd.get("photo") as File;
-      if (file && file.size) fd.set("photo", await compressImage(file), "photo.jpg"); else fd.delete("photo");
-      const r = await fetch("/api/fashion-week", { method: "POST", body: fd });
-      const j = await r.json(); if (!r.ok) throw new Error(j.error);
-      setDone(true);
-    } catch (x: any) { setErr(x.message || "Something went wrong. Please try again."); }
-    setBusy(false);
-  }
-  if (done) return (
-    <main className="mx-auto max-w-xl px-6 py-24 text-center">
-      <h1 className="font-display text-3xl text-gold">Thank you</h1>
-      <p className="mt-4">Your Kericho Fashion Week 2027 application was received. The organisers will contact you.</p>
-    </main>);
+const safeLink = (s: string) => { try { const u = new URL(s.startsWith("http") ? s : `https://${s}`); return u.protocol === "https:" ? u.toString() : null; } catch { return null; } };
+
+export default async function FashionWeek() {
+  const db = adminClient();
+  const { data } = await db.from("public_fashion_week").select("id, kind, display_name, bio, links, photo_path, thumb_path").order("display_name");
+  const old = (data ?? []).filter((x) => !x.thumb_path && x.photo_path);
+  const { data: signed } = old.length ? await db.storage.from("contestant-photos").createSignedUrls(old.map((x) => x.photo_path), 3600) : { data: [] };
+  const sig = Object.fromEntries((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const groups = [["designer", "Fashion designers"], ["fashionista", "Fashionistas"]] as const;
   return (
-    <main className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="font-display text-3xl text-gold">Kericho Fashion Week 2027</h1>
-      <p className="mt-2 text-ivory/80">A fusion of culture and elegance. Fashion designers and fashionistas, apply to take part.</p>
-      <form onSubmit={submit} className="mt-8 grid gap-5">
-        <label>I am a<select name="kind" required className={input}><option value="">Choose…</option><option value="designer">Fashion designer</option><option value="fashionista">Fashionista</option></select></label>
-        <label>Full name or brand name<input name="fullName" required className={input} /></label>
-        <label>Email<input name="email" type="email" required className={input} /></label>
-        <label>Phone / WhatsApp<input name="phone" inputMode="tel" placeholder="0712 345 678" required className={input} /></label>
-        <LocationFields />
-        <label>About you or your collection<textarea name="bio" rows={4} className={input} /></label>
-        <label>Instagram, TikTok or website links (one per line)<textarea name="links" rows={2} className={input} /></label>
-        <label>Photo or look (optional)<input name="photo" type="file" accept="image/*" className={input} /></label>
-        <label className="flex gap-2"><input type="checkbox" name="rules" value="yes" required /><span className="text-sm">I accept the event rules and privacy notice.</span></label>
-        {err && <p role="alert" className="text-red-300">{err}</p>}
-        <button disabled={busy} className="bg-gold px-7 py-3 font-semibold text-black disabled:opacity-60">{busy ? "Sending…" : "Submit application"}</button>
-      </form>
+    <main className="mx-auto max-w-5xl px-6 py-16">
+      <h1 className="font-display text-4xl text-gold">Kericho Fashion Week 2027</h1>
+      <p className="mt-3 max-w-2xl text-ivory/80">A fusion of culture and elegance. Meet the designers and fashionistas taking part.</p>
+      <a href="/fashion-week/apply" className="mt-6 inline-block bg-gold px-7 py-3 font-semibold text-black">Apply to take part</a>
+      {groups.map(([kind, title]) => {
+        const list = (data ?? []).filter((x) => x.kind === kind);
+        return (
+          <section key={kind} className="mt-14">
+            <h2 className="font-display text-2xl">{title}</h2>
+            {list.length === 0 ? <p className="mt-3 text-sm text-ivory/60">Approved {title.toLowerCase()} will appear here.</p> : (
+              <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+                {list.map((x) => {
+                  const img = thumbUrl(x.thumb_path) ?? (x.photo_path ? sig[x.photo_path] : null);
+                  const links = (x.links ?? []).map(safeLink).filter(Boolean) as string[];
+                  return (
+                    <li key={x.id} className="border border-gold/30">
+                      {img && <img src={img} alt={x.display_name} loading="lazy" className="aspect-[3/4] w-full object-cover" />}
+                      <div className="p-3 text-sm"><p className="font-display text-base">{x.display_name}</p>
+                        {x.bio && <p className="mt-1 line-clamp-3 text-ivory/75">{x.bio}</p>}
+                        {links[0] && <a href={links[0]} target="_blank" rel="noopener noreferrer nofollow" className="mt-2 inline-block text-gold underline">Visit</a>}</div>
+                    </li>);
+                })}
+              </ul>)}
+          </section>);
+      })}
     </main>);
 }

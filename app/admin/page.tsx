@@ -33,6 +33,16 @@ export default function Admin() {
     const j = await r.json(); if (!r.ok) setErr(j.error); else { if (j.emailed) setNote("Approval email sent automatically."); await load(); }
     setBusy("");
   }
+  async function pay(id: string, status: string) {
+    setErr("");
+    const r = await fetch("/api/admin/payment", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) });
+    if (!r.ok) setErr((await r.json()).error); else await load();
+  }
+  async function cleanup() {
+    if (!confirm("Delete photo files that no application uses? This cannot be undone.")) return;
+    const r = await fetch("/api/admin/cleanup-photos", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+    const j = await r.json(); if (!r.ok) setErr(j.error); else setNote(`Removed ${j.removed} unused photo file(s).`);
+  }
   async function emailApproval(c: C) {
     setBusy("m" + c.id); setErr(""); setNote("");
     const r = await fetch("/api/admin/notify", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id }) });
@@ -63,7 +73,7 @@ export default function Admin() {
       <meta name="robots" content="noindex" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl text-gold">Applications</h1>
-        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
+        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><button className={btn} onClick={cleanup}>Clean up unused photos</button><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {(["contestants", "fashion"] as const).map((t) => <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? "bg-gold !text-black" : ""}`}>{t === "contestants" ? "Contestants" : "Fashion Week"}</button>)}
@@ -82,6 +92,10 @@ export default function Admin() {
               <p className="text-sm text-ivory/75">{tab === "contestants" ? `${c.divisions?.title} · born ${c.date_of_birth} · ${c.constituency ?? c.town ?? "no area"}${c.ward ? ", " + c.ward : ""}${c.is_minor ? " · UNDER 18" : ""}` : `${c.kind} · ${c.constituency ?? c.location ?? "no area"}${c.ward ? ", " + c.ward : ""}`}</p>
               <p className="mt-1 text-sm">{c.email} · {c.whatsapp ?? c.phone}</p>
               {c.is_minor && <p className="mt-1 text-sm text-gold">Guardian: {c.guardian_name}, {c.guardian_phone} · consent {c.guardian_consent ? "given" : "MISSING"}</p>}
+              {c.payment_status && c.payment_status !== "not_required" && (
+                <p className="mt-1 text-sm text-gold">Entry fee: {c.payment_ref ? `M-Pesa code ${c.payment_ref} · ` : ""}{c.payment_status}
+                  {c.payment_status !== "verified" && <button className={`${btn} ml-2`} onClick={() => pay(c.id, "verified")}>Payment verified</button>}
+                  {c.payment_status !== "waived" && <button className={`${btn} ml-2`} onClick={() => pay(c.id, "waived")}>Waive fee</button>}</p>)}
               {(c.bio || c.talent) && <p className="mt-2 text-sm text-ivory/85">{c.bio} {c.talent}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="border border-ivory/30 px-2 py-1 text-xs">{c.status.replace("_", " ")}</span>

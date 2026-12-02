@@ -13,10 +13,14 @@ export default async function Home() {
         <div className="flex items-center gap-3"><img src="/dwell-logo.jpg" alt="Dwell Events Limited" className="h-14 w-14 rounded-full bg-white object-cover" /><p className="text-sm text-ivory/80">Dwell Events presents</p></div>
         <h1 className="font-display text-5xl leading-tight text-gold sm:text-7xl">Mr &amp; Miss<br />Kericho 2027</h1>
         <p className="max-w-xl text-ivory/85">Celebrating beauty, talent and cultural heritage.</p>
-        <div className="flex flex-col items-center gap-3">
-          <p className="text-sm text-ivory/80">Registration opens 1 December 2026</p>
-          <Countdown to={EVENT.registrationOpens} />
-        </div>
+        {Date.now() >= new Date(EVENT.registrationOpens).getTime() ? (
+          <p className="text-lg text-gold">Registration is open</p>
+        ) : (
+          <div className="flex flex-col items-center gap-3">
+            <p className="text-sm text-ivory/80">Registration opens 1 December 2026</p>
+            <Countdown to={EVENT.registrationOpens} />
+          </div>)}
+        <p className="text-sm text-ivory/80">Grand Finale · 24 April 2027 · Voting dates to be announced</p>
         <div className="flex flex-wrap justify-center gap-4">
           <a href="/register" className="bg-gold px-7 py-3 font-semibold text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-ivory">Register as a contestant</a>
           <a href="/vote" className="border border-gold px-7 py-3 text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ivory">Voting opens soon</a>
@@ -40,7 +44,7 @@ export default async function Home() {
             </li>
           ))}
         </ul>
-        <p className="mt-10"><a href="/fashion-week" className="text-gold underline underline-offset-4">Kericho Fashion Week 2027: designers and fashionistas, apply here</a></p>
+        <p className="mt-10"><a href="/fashion-week" className="text-gold underline underline-offset-4">Kericho Fashion Week 2027: meet the designers and fashionistas, or apply</a></p>
         <p className="mt-6 text-sm text-ivory/70">Questions? Call {EVENT.phones.join(" or ")}.</p>
       </section>
     </main>

@@ -14,7 +14,7 @@ const DIVS = [
 const input = "w-full border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
 
 export default function Register() {
-  const [gender, setGender] = useState(""), [status, setStatus] = useState<{ open: boolean; opens?: string }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
+  const [gender, setGender] = useState(""), [status, setStatus] = useState<{ open: boolean; opens?: string; fee?: number | null; payInstructions?: string }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
   useEffect(() => { fetch("/api/status").then((r) => r.json()).then(setStatus).catch(() => {}); }, []);
   const shown = DIVS.filter(([v]) => !gender || (gender === "male" ? v.endsWith("-mr") : v.endsWith("-miss")));
   const minor = dob ? (Date.now() - new Date(dob).getTime()) / 31557600000 < 18 : false;
@@ -26,6 +26,7 @@ export default function Register() {
       const file = fd.get("photo") as File;
       if (!file || !file.size) throw new Error("Add a photo.");
       fd.set("photo", await compressImage(file), "photo.jpg");
+      fd.set("thumb", await compressImage(file, 480, 0.75), "thumb.jpg");
       const r = await fetch("/api/register", { method: "POST", body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
@@ -73,7 +74,13 @@ export default function Register() {
             <label className="flex gap-2"><input type="checkbox" name="guardianConsent" value="yes" required />
               <span className="text-sm">I am the parent or legal guardian. I consent to my child entering and to their name and photo being published if approved.</span></label>
           </fieldset>)}
-        <label className="flex gap-2"><input type="checkbox" name="rules" value="yes" required /><span className="text-sm">I accept the event rules and privacy notice.</span></label>
+        {status.fee ? (
+          <fieldset className="grid gap-3 border border-gold/40 p-4">
+            <legend className="px-2 text-gold">Entry fee: KES {status.fee}</legend>
+            <p className="whitespace-pre-line text-sm">{status.payInstructions}</p>
+            <label>M-Pesa confirmation code<input name="paymentRef" required minLength={10} maxLength={10} pattern="[A-Za-z0-9]{10}" placeholder="e.g. UBX1A2B3C4" className={input} /></label>
+          </fieldset>) : null}
+        <label className="flex gap-2"><input type="checkbox" name="rules" value="yes" required /><span className="text-sm">I accept the <a className="underline" href="/terms" target="_blank">Terms of Participation</a> and the <a className="underline" href="/privacy" target="_blank">Privacy Notice</a>.</span></label>
         {err && <p role="alert" className="text-red-300">{err}</p>}
         <button disabled={busy} className="bg-gold px-7 py-3 font-semibold text-black disabled:opacity-60">{busy ? "Sending…" : "Submit application"}</button>
       </form>

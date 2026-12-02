@@ -24,6 +24,8 @@ export async function POST(req: Request) {
 
   const loc = validateLocation(g("constituency"), g("ward"));
   if (!loc) return fail("Choose your constituency and ward.");
+  const payRef = st.fee ? g("paymentRef").toUpperCase() : "";
+  if (st.fee && !/^[A-Z0-9]{10}$/.test(payRef)) return fail("Enter the 10-character M-Pesa confirmation code for your entry fee.");
   const dob = new Date(dobStr); if (isNaN(+dob)) return fail("Enter a valid date of birth.");
   const age = ageOn(dob, st.ageRef), minor = age < 18;
   if (minor && (!g("guardianName") || !g("guardianPhone") || g("guardianConsent") !== "yes"))
@@ -39,17 +41,25 @@ export async function POST(req: Request) {
   const path = `${crypto.randomUUID()}.jpg`;
   const up = await db.storage.from("contestant-photos").upload(path, photo, { contentType: "image/jpeg" });
   if (up.error) return fail("Photo upload failed. Please try again.", 500);
+  let thumbPath: string | null = null;
+  const th = f.get("thumb");
+  if (th instanceof Blob && th.size > 0 && th.size < 500_000) {
+    thumbPath = `${crypto.randomUUID()}.jpg`;
+    const t = await db.storage.from("contestant-thumbs").upload(thumbPath, th, { contentType: "image/jpeg", cacheControl: "31536000" });
+    if (t.error) thumbPath = null;
+  }
 
   const now = new Date().toISOString();
   const { data, error } = await db.from("contestants").insert({
     division_id: div.id, applicant_gender: gender, full_name: fullName, stage_name: g("stageName") || null, email, whatsapp,
-    date_of_birth: dobStr, constituency: loc.constituency, ward: loc.ward, bio: g("bio") || null, talent: g("talent") || null, photo_path: path,
+    date_of_birth: dobStr, constituency: loc.constituency, ward: loc.ward, bio: g("bio") || null, talent: g("talent") || null, photo_path: path, thumb_path: thumbPath, payment_ref: payRef || null, payment_status: st.fee ? "claimed" : "not_required",
     is_minor: minor, guardian_name: g("guardianName") || null, guardian_phone: g("guardianPhone") || null,
     guardian_consent: minor, consent_at: minor ? now : null, rules_accepted_at: now, status: "submitted",
   }).select("referral_code").single();
   if (error) {
     await db.storage.from("contestant-photos").remove([path]); // don't leave an orphan photo
-    return fail(error.code === "23505" ? "You have already applied in this category with this email or WhatsApp number." : "Could not save your application. Please try again.", error.code === "23505" ? 409 : 500);
+    if (thumbPath) await db.storage.from("contestant-thumbs").remove([thumbPath]);
+    return fail(error.code === "23505" && error.message.includes("payment_ref") ? "This M-Pesa code has already been used for another application." : error.code === "23505" ? "You have already applied in this category with this email or WhatsApp number." : "Could not save your application. Please try again.", error.code === "23505" ? 409 : 500);
   }
   await notifyApplication({ kind: "contestant", name: fullName, email, reference: data.referral_code, detail: slug });
   return NextResponse.json({ reference: data.referral_code });

@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   }
   const { data: before } = await s.db.from("contestants").select("status").eq("id", id).maybeSingle();
   const { data, error } = await s.db.rpc("review_contestant", { p_id: id, p_action: action, p_actor: s.id });
-  if (error) return NextResponse.json({ error: error.message.includes("guardian_consent_missing") ? "Guardian consent is missing for this minor." : "Update failed" }, { status: 400 });
+  if (error) return NextResponse.json({ error: error.message.includes("guardian_consent_missing") ? "Guardian consent is missing for this minor." : error.message.includes("payment_not_verified") ? "Verify the entry-fee payment (or waive it) before approving." : "Update failed" }, { status: 400 });
   let emailed = false;
   if (action === "approve" && before?.status !== "approved") {
     const { data: c } = await s.db.from("contestants").select("email, full_name, stage_name, contestant_no, divisions(title)").eq("id", id).single();
