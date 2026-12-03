@@ -1,9 +1,12 @@
 import { adminClient } from "@/lib/supabase-server";
+import { getStage } from "@/lib/stage";
+import NotOpen from "@/components/NotOpen";
 import { thumbUrl } from "@/lib/media";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contestants – Mr & Miss Kericho 2027" };
 
 export default async function Contestants() {
+  if ((await getStage()) !== "voting") return <NotOpen title="Contestants will be announced later" text="Registration is in progress. Approved contestants will be shown here at a later stage." />;
   const db = adminClient();
   const [{ data: divs }, { data: cs }] = await Promise.all([
     db.from("divisions").select("id, category, title").eq("is_active", true).order("id"),
@@ -15,7 +18,7 @@ export default async function Contestants() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-16">
       <h1 className="font-display text-4xl text-gold">Meet the contestants</h1>
-      <p className="mt-3 text-ivory/80">Approved contestants appear here under their category. Voting opens soon.</p>
+      <p className="mt-3 text-ivory/80">Approved contestants appear here under their category.</p>
       {cats.map((cat) => (
         <section key={cat} className="mt-14">
           <h2 className="font-display text-2xl">{cat}</h2>

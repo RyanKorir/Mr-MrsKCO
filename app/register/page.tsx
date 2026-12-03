@@ -40,10 +40,9 @@ export default function Register() {
   if (ref) return (
     <main className="mx-auto max-w-xl px-6 py-24 text-center">
       <h1 className="font-display text-3xl text-gold">Application received</h1>
-      <p className="mt-4">Your registration number is <b className="text-gold">{ref}</b>. The organisers will review your application and contact you on WhatsApp.</p>
-      <p className="mt-6 text-sm text-ivory/80">Your voting link to share once you are approved:</p>
-      <p className="mt-1 break-all text-gold">{`${typeof window !== "undefined" ? window.location.origin : ""}/vote?ref=${ref}`}</p>
-      <button type="button" className="mt-2 border border-gold/60 px-3 py-1.5 text-sm text-gold" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/vote?ref=${ref}`)}>Copy link</button>
+      <p className="mt-4">Your registration code is <b className="text-gold">{ref}</b>.</p>
+      <button type="button" className="mt-3 border border-gold/60 px-3 py-1.5 text-sm text-gold" onClick={() => navigator.clipboard?.writeText(ref)}>Copy code</button>
+      <p className="mt-6 text-ivory/80">Keep this code safe and quote it if you contact the organisers. They will review your application and contact you on WhatsApp or email.</p>
     </main>);
 
   if (!status.open) return (
@@ -88,6 +87,7 @@ export default function Register() {
         <label className="flex gap-2"><input type="checkbox" name="rules" value="yes" required /><span className="text-sm">I accept the <a className="underline" href="/terms" target="_blank">Terms of Participation</a> and the <a className="underline" href="/privacy" target="_blank">Privacy Notice</a>.</span></label>
         {err && <p role="alert" className="text-red-300">{err}</p>}
         <button disabled={busy} className="bg-gold px-7 py-3 font-semibold text-black disabled:opacity-60">{busy ? "Sending…" : "Submit application"}</button>
+        <p className="text-sm text-ivory/70">Need help? WhatsApp <a className="text-gold underline" href="https://wa.me/254731436453">0731 436 453</a> or email <a className="text-gold underline" href="mailto:mrandmisskericho@gmail.com">mrandmisskericho@gmail.com</a>.</p>
       </form>
     </main>);
 }

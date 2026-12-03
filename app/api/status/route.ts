@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/settings";
 import { adminClient } from "@/lib/supabase-server";
+import { getStage } from "@/lib/stage";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try { const s = await getSettings();
@@ -12,6 +13,6 @@ export async function GET() {
     const byCat = Object.fromEntries((cf ?? []).map((r: any) => [r.category, r.approved_amount_kes ?? 0]));
     const fees: Record<string, number> = {};
     (divs ?? []).forEach((d: any) => { if (byCat[d.category] > 0) fees[d.slug] = byCat[d.category]; });
-    return NextResponse.json({ open: s.open, opens: s.opens, resultsOut: (count ?? 0) > 0, fees, method: pm?.value ?? null }); }
+    return NextResponse.json({ stage: await getStage(), open: s.open, opens: s.opens, resultsOut: (count ?? 0) > 0, fees, method: pm?.value ?? null }); }
   catch { return NextResponse.json({ open: true }); } // the register route still enforces the real rule
 }

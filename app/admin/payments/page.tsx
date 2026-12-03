@@ -11,7 +11,7 @@ type Fee = { category: string; approved_amount_kes: number | null; proposed_amou
 export default function Payments() {
   const [token, setToken] = useState<string | null | undefined>(undefined), [role, setRole] = useState(""), [fees, setFees] = useState<Fee[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({}), [msg, setMsg] = useState(""), [err, setErr] = useState("");
-  const [m, setM] = useState<Partial<Method>>({ type: "till" }), [hasMethod, setHasMethod] = useState(false);
+  const [m, setM] = useState<Partial<Method>>({ type: "till" }), [hasMethod, setHasMethod] = useState(false), [stage, setStage] = useState("registration");
   const h = (t: string) => ({ Authorization: `Bearer ${t}`, "Content-Type": "application/json" });
 
   useEffect(() => { sb.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); }, []);
@@ -20,12 +20,18 @@ export default function Payments() {
     const r = await fetch("/api/admin/fees", { headers: h(token!) });
     if (!r.ok) return setErr("Your account is not allowed to view this page.");
     const j = await r.json(); setRole(j.role); setFees(j.fees);
-    if (j.role === "super_admin") { const pm = await (await fetch("/api/admin/payment-method", { headers: h(token!) })).json(); if (pm.method) { setM(pm.method); setHasMethod(true); } }
+    if (j.role === "super_admin") { const pm = await (await fetch("/api/admin/payment-method", { headers: h(token!) })).json(); if (pm.method) { setM(pm.method); setHasMethod(true); } const st = await (await fetch("/api/admin/site-stage", { headers: h(token!) })).json(); if (st.stage) setStage(st.stage); }
   }
   async function act(action: string, category: string, amount?: number) {
     setErr(""); setMsg("");
     const r = await fetch("/api/admin/fees", { method: "POST", headers: h(token!), body: JSON.stringify({ action, category, amount }) });
     const j = await r.json(); if (!r.ok) setErr(j.error); else { setMsg(action === "propose" && role !== "super_admin" ? "Sent to the Super Admin for approval." : "Saved."); await load(); }
+  }
+  async function changeStage(next: string) {
+    if (!confirm(next === "voting" ? "Show the Contestants, Vote and Results pages to the public?" : "Hide the Contestants, Vote and Results pages and show registration only?")) return;
+    setErr(""); setMsg("");
+    const r = await fetch("/api/admin/site-stage", { method: "POST", headers: h(token!), body: JSON.stringify({ stage: next }) });
+    const j = await r.json(); if (!r.ok) setErr(j.error); else { setStage(next); setMsg("Website stage saved."); }
   }
   async function saveMethod(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setMsg("");
@@ -67,6 +73,15 @@ export default function Payments() {
             <div className="sm:col-span-2"><button className="bg-gold px-5 py-2 font-semibold text-black">Save payment method</button></div>
           </form>
           {m.number && m.name && <p className="mt-4 whitespace-pre-line border-t border-gold/20 pt-3 text-sm text-ivory/80"><b className="text-gold">Applicants will see:</b> {instructions(m as Method, 500)}</p>}
+        </section>)}
+      {boss && (
+        <section className="mt-8 border border-gold/30 p-4">
+          <h2 className="font-display text-xl text-gold">Website stage (Super Admin only)</h2>
+          <p className="mt-1 text-sm text-ivory/75">Registration stage shows registration only. Voting stage also shows the Contestants, Vote and Results pages. Votes are still limited by each category's voting dates.</p>
+          <select aria-label="Website stage" className={`${input} mt-3`} value={stage} onChange={(e) => changeStage(e.target.value)}>
+            <option value="registration">Registration (current)</option>
+            <option value="voting">Voting open to the public</option>
+          </select>
         </section>)}
     </main>);
 }

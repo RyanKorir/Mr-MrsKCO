@@ -8,7 +8,7 @@ export default function About() {
       <p className="mt-6 text-gold">Celebrating beauty, talent and cultural heritage.</p>
       <div className="mt-10 flex flex-wrap gap-4">
         <a href="/register" className="bg-gold px-7 py-3 font-semibold text-black">Register as a contestant</a>
-        <a href="/contestants" className="border border-gold px-7 py-3 text-gold">Meet the contestants</a>
+        <a href="/how-it-works" className="border border-gold px-7 py-3 text-gold">How it works</a>
       </div>
     </main>);
 }
