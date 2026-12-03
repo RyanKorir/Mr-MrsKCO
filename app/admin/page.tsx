@@ -73,7 +73,7 @@ export default function Admin() {
       <meta name="robots" content="noindex" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl text-gold">Applications</h1>
-        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><button className={btn} onClick={cleanup}>Clean up unused photos</button><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
+        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><a href="/admin/payments" className={btn}>Payments</a><button className={btn} onClick={cleanup}>Clean up unused photos</button><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {(["contestants", "fashion"] as const).map((t) => <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? "bg-gold !text-black" : ""}`}>{t === "contestants" ? "Contestants" : "Fashion Week"}</button>)}
@@ -93,7 +93,7 @@ export default function Admin() {
               <p className="mt-1 text-sm">{c.email} · {c.whatsapp ?? c.phone}</p>
               {c.is_minor && <p className="mt-1 text-sm text-gold">Guardian: {c.guardian_name}, {c.guardian_phone} · consent {c.guardian_consent ? "given" : "MISSING"}</p>}
               {c.payment_status && c.payment_status !== "not_required" && (
-                <p className="mt-1 text-sm text-gold">Entry fee: {c.payment_ref ? `M-Pesa code ${c.payment_ref} · ` : ""}{c.payment_status}
+                <p className="mt-1 text-sm text-gold">Entry fee{c.payment_amount_kes ? ` KES ${c.payment_amount_kes}` : ""}: {c.payment_ref ? `M-Pesa code ${c.payment_ref} · paid from ${c.payment_phone ?? "?"} · ` : ""}{c.payment_status}{c.payment_status === "claimed" && <span className="block text-xs text-ivory/60">Check the code, amount and sender against the M-Pesa statement before you click Payment verified.</span>}
                   {c.payment_status !== "verified" && <button className={`${btn} ml-2`} onClick={() => pay(c.id, "verified")}>Payment verified</button>}
                   {c.payment_status !== "waived" && <button className={`${btn} ml-2`} onClick={() => pay(c.id, "waived")}>Waive fee</button>}</p>)}
               {(c.bio || c.talent) && <p className="mt-2 text-sm text-ivory/85">{c.bio} {c.talent}</p>}

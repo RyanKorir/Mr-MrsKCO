@@ -1,0 +1,72 @@
+"use client";
+import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { instructions, METHOD_LABEL, type Method } from "@/lib/payment";
+
+const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+const btn = "px-3 py-1.5 text-sm border border-gold/60 text-gold hover:bg-gold hover:text-black disabled:opacity-40";
+const input = "border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
+type Fee = { category: string; approved_amount_kes: number | null; proposed_amount_kes: number | null };
+
+export default function Payments() {
+  const [token, setToken] = useState<string | null | undefined>(undefined), [role, setRole] = useState(""), [fees, setFees] = useState<Fee[]>([]);
+  const [draft, setDraft] = useState<Record<string, string>>({}), [msg, setMsg] = useState(""), [err, setErr] = useState("");
+  const [m, setM] = useState<Partial<Method>>({ type: "till" }), [hasMethod, setHasMethod] = useState(false);
+  const h = (t: string) => ({ Authorization: `Bearer ${t}`, "Content-Type": "application/json" });
+
+  useEffect(() => { sb.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); }, []);
+  useEffect(() => { if (token) load(); }, [token]);
+  async function load() {
+    const r = await fetch("/api/admin/fees", { headers: h(token!) });
+    if (!r.ok) return setErr("Your account is not allowed to view this page.");
+    const j = await r.json(); setRole(j.role); setFees(j.fees);
+    if (j.role === "super_admin") { const pm = await (await fetch("/api/admin/payment-method", { headers: h(token!) })).json(); if (pm.method) { setM(pm.method); setHasMethod(true); } }
+  }
+  async function act(action: string, category: string, amount?: number) {
+    setErr(""); setMsg("");
+    const r = await fetch("/api/admin/fees", { method: "POST", headers: h(token!), body: JSON.stringify({ action, category, amount }) });
+    const j = await r.json(); if (!r.ok) setErr(j.error); else { setMsg(action === "propose" && role !== "super_admin" ? "Sent to the Super Admin for approval." : "Saved."); await load(); }
+  }
+  async function saveMethod(e: React.FormEvent) {
+    e.preventDefault(); setErr(""); setMsg("");
+    if (hasMethod && !confirm("You are changing where applicants send money. Are you sure?")) return;
+    const r = await fetch("/api/admin/payment-method", { method: "POST", headers: h(token!), body: JSON.stringify(m) });
+    const j = await r.json(); if (!r.ok) setErr(j.error); else { setMsg("Payment method saved."); setHasMethod(true); }
+  }
+
+  if (token === undefined) return <main className="p-8">Loading…</main>;
+  if (!token) return <main className="mx-auto max-w-md px-6 py-24"><meta name="robots" content="noindex" /><p>Please <a className="text-gold underline" href="/admin">sign in on the admin page</a> first.</p></main>;
+  const boss = role === "super_admin";
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      <meta name="robots" content="noindex" />
+      <div className="flex items-center justify-between"><h1 className="font-display text-2xl text-gold">Entry fees</h1><a href="/admin" className={btn}>Applications</a></div>
+      <p className="mt-2 text-sm text-ivory/75">A category with no approved fee (or KES 0) is free. {boss ? "You can set fees directly or approve staff proposals." : "Your proposed amounts take effect only after the Super Admin approves them."}</p>
+      {msg && <p role="status" className="mt-3 text-gold">{msg}</p>}{err && <p role="alert" className="mt-3 text-red-300">{err}</p>}
+      <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
+        <thead className="text-gold"><tr><th className="p-2">Category</th><th>Approved</th><th>Waiting for approval</th><th>{boss ? "Set / propose" : "Propose a new amount"}</th></tr></thead>
+        <tbody>{fees.map((f) => (
+          <tr key={f.category} className="border-t border-gold/20 align-top">
+            <td className="p-2">{f.category}</td>
+            <td>{f.approved_amount_kes === null ? "Free (not set)" : f.approved_amount_kes === 0 ? "Free" : `KES ${f.approved_amount_kes}`}</td>
+            <td>{f.proposed_amount_kes === null ? "–" : <span>KES {f.proposed_amount_kes}{boss && <><button className={`${btn} ml-2`} onClick={() => act("approve", f.category)}>Approve</button><button className={`${btn} ml-1`} onClick={() => act("reject", f.category)}>Reject</button></>}</span>}</td>
+            <td><div className="flex gap-2"><input type="number" min={0} max={100000} step={1} aria-label={`Amount for ${f.category}`} value={draft[f.category] ?? ""} onChange={(e) => setDraft({ ...draft, [f.category]: e.target.value })} className={`${input} w-28`} />
+              <button className={btn} disabled={draft[f.category] === undefined || draft[f.category] === ""} onClick={() => { act("propose", f.category, Number(draft[f.category])); setDraft({ ...draft, [f.category]: "" }); }}>{boss ? "Set" : "Propose"}</button></div></td>
+          </tr>))}</tbody></table></div>
+
+      {boss && (
+        <section className="mt-12 border border-gold/30 p-4">
+          <h2 className="font-display text-xl text-gold">Where applicants pay (Super Admin only)</h2>
+          <p className="mt-1 text-sm text-ivory/75">Only you can see and change this. Every change is logged and emailed to the organiser address.</p>
+          <form onSubmit={saveMethod} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="sm:col-span-2">Method<select className={`${input} w-full`} value={m.type} onChange={(e) => setM({ ...m, type: e.target.value as Method["type"] })}>{Object.entries(METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label>{m.type === "till" ? "Till number" : m.type === "paybill" ? "Paybill business number" : "Phone number"}<input className={`${input} w-full`} required value={m.number ?? ""} onChange={(e) => setM({ ...m, number: e.target.value })} /></label>
+            <label>Name shown to applicants<input className={`${input} w-full`} required value={m.name ?? ""} onChange={(e) => setM({ ...m, name: e.target.value })} placeholder="e.g. Dwell Events Limited" /></label>
+            {m.type === "paybill" && <label>Account number rule<input className={`${input} w-full`} value={m.account ?? ""} onChange={(e) => setM({ ...m, account: e.target.value })} placeholder="e.g. your full name" /></label>}
+            <label className="sm:col-span-2">Extra note (optional)<input className={`${input} w-full`} maxLength={200} value={m.notes ?? ""} onChange={(e) => setM({ ...m, notes: e.target.value })} /></label>
+            <div className="sm:col-span-2"><button className="bg-gold px-5 py-2 font-semibold text-black">Save payment method</button></div>
+          </form>
+          {m.number && m.name && <p className="mt-4 whitespace-pre-line border-t border-gold/20 pt-3 text-sm text-ivory/80"><b className="text-gold">Applicants will see:</b> {instructions(m as Method, 500)}</p>}
+        </section>)}
+    </main>);
+}

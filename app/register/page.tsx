@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Countdown from "@/components/Countdown";
 import LocationFields from "@/components/LocationFields";
+import { instructions, type Method } from "@/lib/payment";
 import { compressImage } from "@/lib/image";
 
 const DIVS = [
@@ -14,9 +15,10 @@ const DIVS = [
 const input = "w-full border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
 
 export default function Register() {
-  const [gender, setGender] = useState(""), [status, setStatus] = useState<{ open: boolean; opens?: string; fee?: number | null; payInstructions?: string }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
+  const [gender, setGender] = useState(""), [div, setDiv] = useState(""), [status, setStatus] = useState<{ open: boolean; opens?: string; fees?: Record<string, number>; method?: Method | null }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
   useEffect(() => { fetch("/api/status").then((r) => r.json()).then(setStatus).catch(() => {}); }, []);
   const shown = DIVS.filter(([v]) => !gender || (gender === "male" ? v.endsWith("-mr") : v.endsWith("-miss")));
+  const fee = status.fees?.[div] ?? 0;
   const minor = dob ? (Date.now() - new Date(dob).getTime()) / 31557600000 < 18 : false;
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -56,7 +58,7 @@ export default function Register() {
       <p className="mt-2 text-sm text-ivory/75">What happens next: you submit, the organisers review, and you are told by WhatsApp or email. <a className="underline" href="/how-it-works#enter">See the steps</a>. Applications are reviewed before any profile is published.</p>
       <form onSubmit={submit} className="mt-8 grid gap-5">
         <label>I am<select name="gender" required value={gender} onChange={(e) => setGender(e.target.value)} className={input}><option value="">Choose…</option><option value="male">Male (Mr)</option><option value="female">Female (Miss)</option></select></label>
-        <label>Category<select name="division" required className={input}><option value="">Choose a category…</option>{shown.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label>Category<select name="division" required value={div} onChange={(e) => setDiv(e.target.value)} className={input}><option value="">Choose a category…</option>{shown.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label>Full name<input name="fullName" required className={input} /></label>
         <label>Stage name (optional, shown to voters)<input name="stageName" className={input} /></label>
         <label>Email<input name="email" type="email" required className={input} /></label>
@@ -74,11 +76,14 @@ export default function Register() {
             <label className="flex gap-2"><input type="checkbox" name="guardianConsent" value="yes" required />
               <span className="text-sm">I am the parent or legal guardian. I consent to my child entering and to their name and photo being published if approved.</span></label>
           </fieldset>)}
-        {status.fee ? (
+        {fee ? (
           <fieldset className="grid gap-3 border border-gold/40 p-4">
-            <legend className="px-2 text-gold">Entry fee: KES {status.fee}</legend>
-            <p className="whitespace-pre-line text-sm">{status.payInstructions}</p>
-            <label>M-Pesa confirmation code<input name="paymentRef" required minLength={10} maxLength={10} pattern="[A-Za-z0-9]{10}" placeholder="e.g. UBX1A2B3C4" className={input} /></label>
+            <legend className="px-2 text-gold">Entry fee: KES {fee}</legend>
+            {status.method ? (<>
+              <p className="whitespace-pre-line text-sm">{instructions(status.method, fee)}</p>
+              <label>M-Pesa confirmation code<input name="paymentRef" required minLength={10} maxLength={10} pattern="[A-Za-z0-9]{10}" placeholder="e.g. UBX1A2B3C4" className={input} /></label>
+              <label>Phone number you paid from<input name="paymentPhone" inputMode="tel" required placeholder="0712 345 678" className={input} /></label>
+            </>) : <p className="text-sm text-red-300">Payment details for this category are not available yet. Please try again soon.</p>}
           </fieldset>) : null}
         <label className="flex gap-2"><input type="checkbox" name="rules" value="yes" required /><span className="text-sm">I accept the <a className="underline" href="/terms" target="_blank">Terms of Participation</a> and the <a className="underline" href="/privacy" target="_blank">Privacy Notice</a>.</span></label>
         {err && <p role="alert" className="text-red-300">{err}</p>}

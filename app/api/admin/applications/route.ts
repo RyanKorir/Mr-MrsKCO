@@ -6,7 +6,7 @@ export async function GET(req: Request) {
   const s = await requireStaff(req);
   if (!s) return NextResponse.json({ error: "Not authorised" }, { status: 401 });
   const { data, error } = await s.db.from("contestants")
-    .select("id, full_name, stage_name, email, whatsapp, date_of_birth, town, constituency, ward, bio, talent, photo_path, is_minor, guardian_name, guardian_phone, guardian_consent, status, contestant_no, referral_code, is_test, payment_ref, payment_status, created_at, divisions(title)")
+    .select("id, full_name, stage_name, email, whatsapp, date_of_birth, town, constituency, ward, bio, talent, photo_path, is_minor, guardian_name, guardian_phone, guardian_consent, status, contestant_no, referral_code, is_test, payment_ref, payment_status, payment_phone, payment_amount_kes, created_at, divisions(title)")
     .order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Could not load applications" }, { status: 500 });
   const paths = (data ?? []).map((c) => c.photo_path);
