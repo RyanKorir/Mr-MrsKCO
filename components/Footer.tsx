@@ -18,7 +18,7 @@ export default function Footer() {
         <div className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 border-t border-gold/15 pt-6">
           <span className="text-xs text-ivory/50">Supported by</span>
           {SPONSORS.map((x) => {
-            const img = <img src={x.logo} alt={x.name} loading="lazy" className="h-7 w-auto opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0" />;
+            const img = <img src={x.logo} alt={x.name} loading="lazy" className="h-9 w-auto rounded-sm opacity-90 transition hover:opacity-100" />;
             return x.url ? <a key={x.name} href={x.url} target="_blank" rel="noopener noreferrer sponsored" aria-label={x.name}>{img}</a> : <span key={x.name}>{img}</span>;
           })}
         </div>)}
