@@ -14,7 +14,7 @@ export default async function Home() {
         style={{ background: "radial-gradient(ellipse at 50% 0%, #0f6b49 0%, #0a3d2b 38%, #050b08 78%)" }}>
         <div className="flex items-center gap-3"><img src="/dwell-logo.jpg" alt="Dwell Events Limited" className="h-14 w-14 rounded-full bg-white object-cover" /><p className="text-sm text-ivory/80">Dwell Events presents</p></div>
         <h1 className="font-display text-5xl leading-tight text-gold sm:text-7xl">Mr &amp; Miss<br />Kericho 2027</h1>
-        <p className="max-w-[17rem] text-balance text-[0.95rem] leading-relaxed text-ivory/85 sm:max-w-xl sm:text-lg">Celebrating beauty, talent and cultural heritage.</p>
+        <p className="max-w-full whitespace-nowrap font-tagline text-[clamp(0.85rem,4.3vw,1.6rem)] italic tracking-wide text-ivory/90">Celebrating beauty, talent and cultural heritage.</p>
         {Date.now() >= new Date(EVENT.registrationOpens).getTime() ? (
           <p className="text-lg text-gold sm:text-xl">Registration is in progress</p>
         ) : (

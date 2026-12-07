@@ -11,7 +11,7 @@ export default function Footer() {
     <footer className="mt-16 border-t border-gold/25 px-6 py-10 text-sm text-ivory/75">
       <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-6">
         <div className="flex items-center gap-3"><img src="/dwell-logo.jpg" alt="" className="h-12 w-12 rounded-full bg-white object-cover" /><p>Presented by Dwell Events Limited</p></div>
-        <div><p className="text-gold">Contact</p><p>mrandmisskericho@gmail.com</p><p>{EVENT.phones.join(" / ")}</p><p>@mrandmisskericho</p></div>
+        <div><p className="text-gold">Contact</p><p>info@mrandmrskericho.co.ke</p><p>{EVENT.phones.join(" / ")}</p><p>@mrandmisskericho</p></div>
         <div><p className="text-gold">Explore</p><p><a href="/about">About</a> · <a href="/how-it-works">How it works</a> · {voting && <><a href="/contestants">Contestants</a> · </>}<a href="/register">Register</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></div>
       </div>
       {SPONSORS.length > 0 && (

@@ -1,13 +1,22 @@
 import { approvalText } from "./messages";
 // Sends mail via Gmail SMTP (GMAIL_USER + GMAIL_APP_PASSWORD) or Resend (RESEND_API_KEY). With neither set it silently skips,
 // so email problems never block registration or approvals. Replies always go to the event's inbox.
-const REPLY_TO = process.env.EMAIL_REPLY_TO || "mrandmisskericho@gmail.com";
+const REPLY_TO = process.env.EMAIL_REPLY_TO || "info@mrandmrskericho.co.ke";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 async function send(to: string, subject: string, html: string): Promise<boolean> {
   if (!to) return false;
   const gUser = process.env.GMAIL_USER, gPass = process.env.GMAIL_APP_PASSWORD;
   try {
+    const sHost = process.env.SMTP_HOST, sUser = process.env.SMTP_USER, sPass = process.env.SMTP_PASS;
+    if (sHost && sUser && sPass) {
+      // @ts-ignore – nodemailer is loaded only when SMTP sending is configured
+      const nodemailer: any = (await import("nodemailer")).default;
+      const port = Number(process.env.SMTP_PORT || 465);
+      await nodemailer.createTransport({ host: sHost, port, secure: port === 465, auth: { user: sUser, pass: sPass } })
+        .sendMail({ from: `Mr & Miss Kericho <${process.env.SMTP_FROM || sUser}>`, to, replyTo: REPLY_TO, subject, html });
+      return true;
+    }
     if (gUser && gPass) {
       // @ts-ignore – nodemailer is loaded only when Gmail sending is configured
       const nodemailer: any = (await import("nodemailer")).default;

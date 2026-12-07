@@ -50,6 +50,6 @@ export default async function HowItWorks() {
         {faq.map(([q, a]) => (
           <details key={q} className="py-3"><summary className="cursor-pointer text-ivory">{q}</summary><p className="mt-2 text-ivory/80">{a}</p></details>))}
       </div>
-      <p className="mt-10 text-ivory/80">Still stuck? WhatsApp us on <a className="text-gold underline" href="https://wa.me/254731436453">0731 436 453</a> or email <a className="text-gold underline" href="mailto:mrandmisskericho@gmail.com">mrandmisskericho@gmail.com</a>.</p>
+      <p className="mt-10 text-ivory/80">Still stuck? WhatsApp us on <a className="text-gold underline" href="https://wa.me/254731436453">0731 436 453</a> or email <a className="text-gold underline" href="mailto:info@mrandmrskericho.co.ke">info@mrandmrskericho.co.ke</a>.</p>
     </main>);
 }

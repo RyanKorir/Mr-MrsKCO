@@ -87,7 +87,7 @@ export default function Register() {
         <label className="flex gap-2"><input type="checkbox" name="rules" value="yes" required /><span className="text-sm">I accept the <a className="underline" href="/terms" target="_blank">Terms of Participation</a> and the <a className="underline" href="/privacy" target="_blank">Privacy Notice</a>.</span></label>
         {err && <p role="alert" className="text-red-300">{err}</p>}
         <button disabled={busy} className="bg-gold px-7 py-3 font-semibold text-black disabled:opacity-60">{busy ? "Sending…" : "Submit application"}</button>
-        <p className="text-sm text-ivory/70">Need help? WhatsApp <a className="text-gold underline" href="https://wa.me/254731436453">0731 436 453</a> or email <a className="text-gold underline" href="mailto:mrandmisskericho@gmail.com">mrandmisskericho@gmail.com</a>.</p>
+        <p className="text-sm text-ivory/70">Need help? WhatsApp <a className="text-gold underline" href="https://wa.me/254731436453">0731 436 453</a> or email <a className="text-gold underline" href="mailto:info@mrandmrskericho.co.ke">info@mrandmrskericho.co.ke</a>.</p>
       </form>
     </main>);
 }

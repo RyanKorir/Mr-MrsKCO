@@ -16,6 +16,6 @@ export default function Terms() {
       <h1 className="font-display text-4xl text-gold">Terms of Participation</h1>
       <p className="mt-2 text-sm text-ivory/60">Version 1 · 1 December 2026 · Organiser: Dwell Events Limited</p>
       {items.map(([t, d]) => <section key={t} className="mt-8"><h2 className="font-display text-xl text-gold">{t}</h2><p className="mt-2 text-ivory/85">{d}</p></section>)}
-      <p className="mt-10 text-ivory/80">Questions? <a className="text-gold underline" href="mailto:mrandmisskericho@gmail.com">mrandmisskericho@gmail.com</a></p>
+      <p className="mt-10 text-ivory/80">Questions? <a className="text-gold underline" href="mailto:info@mrandmrskericho.co.ke">info@mrandmrskericho.co.ke</a></p>
     </main>);
 }
