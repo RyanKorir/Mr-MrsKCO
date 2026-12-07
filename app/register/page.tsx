@@ -15,7 +15,7 @@ const DIVS = [
 const input = "w-full border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
 
 export default function Register() {
-  const [gender, setGender] = useState(""), [div, setDiv] = useState(""), [status, setStatus] = useState<{ open: boolean; opens?: string; fees?: Record<string, number>; method?: Method | null }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
+  const [gender, setGender] = useState(""), [div, setDiv] = useState(""), [status, setStatus] = useState<{ open: boolean; phase?: string; opens?: string; closes?: string | null; fees?: Record<string, number>; method?: Method | null }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
   useEffect(() => { fetch("/api/status").then((r) => r.json()).then(setStatus).catch(() => {}); }, []);
   const shown = DIVS.filter(([v]) => !gender || (gender === "male" ? v.endsWith("-mr") : v.endsWith("-miss")));
   const fee = status.fees?.[div] ?? 0;
@@ -47,8 +47,13 @@ export default function Register() {
 
   if (!status.open) return (
     <main className="mx-auto flex max-w-xl flex-col items-center gap-6 px-6 py-24 text-center">
-      <h1 className="font-display text-3xl text-gold">Registration opens 1 December 2026</h1>
-      <Countdown to={status.opens!} />
+      {status.phase === "closed" ? (<>
+        <h1 className="font-display text-3xl text-gold">Registration has closed</h1>
+        <p className="text-ivory/80">Thank you for your interest. For questions, contact the organisers at info@mrandmrskericho.co.ke.</p>
+      </>) : (<>
+        <h1 className="font-display text-3xl text-gold">Registration opens {new Date(status.opens!).toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric" })}</h1>
+        <Countdown to={status.opens!} />
+      </>)}
     </main>);
 
   return (

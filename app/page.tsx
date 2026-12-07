@@ -2,9 +2,13 @@ import Countdown from "@/components/Countdown";
 import { EVENT, DIVISIONS } from "@/lib/event";
 import { adminClient } from "@/lib/supabase-server";
 import { getStage } from "@/lib/stage";
+import { getSettings } from "@/lib/settings";
 export const dynamic = "force-dynamic";
 export default async function Home() {
   const voting = (await getStage()) === "voting";
+  let phase: string = "open", closes: string | null = null;
+  try { const st = await getSettings(); phase = st.phase; closes = st.closes; } catch {}
+  const fmt = (d: string) => new Date(d).toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
   let resultsOut = false;
   try { const { count } = await adminClient().from("divisions").select("id", { count: "exact", head: true }).eq("results_published", true).lt("voting_closes", new Date().toISOString()); resultsOut = (count ?? 0) > 0; } catch {}
   return (
@@ -15,11 +19,16 @@ export default async function Home() {
         <div className="flex items-center gap-3"><img src="/dwell-logo.jpg" alt="Dwell Events Limited" className="h-14 w-14 rounded-full bg-white object-cover" /><p className="text-sm text-ivory/80">Dwell Events presents</p></div>
         <h1 className="font-display text-5xl leading-tight text-gold sm:text-7xl">Mr &amp; Miss<br />Kericho 2027</h1>
         <p className="max-w-full whitespace-nowrap font-tagline text-[clamp(0.85rem,4.3vw,1.6rem)] italic tracking-wide text-ivory/90">Celebrating beauty, talent and cultural heritage.</p>
-        {Date.now() >= new Date(EVENT.registrationOpens).getTime() ? (
-          <p className="text-lg text-gold sm:text-xl">Registration is in progress</p>
+        {phase === "open" ? (
+          <div className="flex flex-col items-center gap-1">
+            <p className="text-lg text-gold sm:text-xl">Registration is in progress</p>
+            <p className="text-xs text-ivory/75 sm:text-sm">{closes ? `Open until ${fmt(closes)}` : "Register now"}</p>
+          </div>
+        ) : phase === "closed" ? (
+          <p className="text-lg text-gold sm:text-xl">Registration has closed</p>
         ) : (
           <div className="flex flex-col items-center gap-3">
-            <p className="text-sm text-ivory/80">Registration opens 1 December 2026</p>
+            <p className="text-sm text-ivory/80">Registration opens {fmt(EVENT.registrationOpens)}</p>
             <Countdown to={EVENT.registrationOpens} />
           </div>)}
         <p className="text-balance text-xs tracking-wide text-ivory/75 sm:text-sm">Grand Finale · 24 April 2027</p>

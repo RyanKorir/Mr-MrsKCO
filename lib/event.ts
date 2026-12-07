@@ -1,6 +1,7 @@
 // Registration date is from the poster. Everything marked PLACEHOLDER must be replaced with real dates.
 export const EVENT = {
-  registrationOpens: "2026-12-01T00:00:00+03:00",
+  registrationOpens: "2026-12-07T00:00:00+03:00",
+  registrationCloses: "2026-12-21T23:59:59+03:00",
   votingOpens: "2027-01-15T08:00:00+03:00",   // PLACEHOLDER
   votingCloses: "2027-02-15T18:00:00+03:00",  // PLACEHOLDER
   finale: "2027-04-24T18:00:00+03:00",        // DATE from organisers (24 Apr 2027); TIME is a PLACEHOLDER

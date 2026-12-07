@@ -11,7 +11,7 @@ type Fee = { category: string; approved_amount_kes: number | null; proposed_amou
 export default function Payments() {
   const [token, setToken] = useState<string | null | undefined>(undefined), [role, setRole] = useState(""), [fees, setFees] = useState<Fee[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({}), [msg, setMsg] = useState(""), [err, setErr] = useState("");
-  const [m, setM] = useState<Partial<Method>>({ type: "till" }), [hasMethod, setHasMethod] = useState(false), [stage, setStage] = useState("registration");
+  const [m, setM] = useState<Partial<Method>>({ type: "till" }), [hasMethod, setHasMethod] = useState(false), [stage, setStage] = useState("registration"), [closes, setCloses] = useState("");
   const h = (t: string) => ({ Authorization: `Bearer ${t}`, "Content-Type": "application/json" });
 
   useEffect(() => { sb.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); }, []);
@@ -20,7 +20,7 @@ export default function Payments() {
     const r = await fetch("/api/admin/fees", { headers: h(token!) });
     if (!r.ok) return setErr("Your account is not allowed to view this page.");
     const j = await r.json(); setRole(j.role); setFees(j.fees);
-    if (j.role === "super_admin") { const pm = await (await fetch("/api/admin/payment-method", { headers: h(token!) })).json(); if (pm.method) { setM(pm.method); setHasMethod(true); } const st = await (await fetch("/api/admin/site-stage", { headers: h(token!) })).json(); if (st.stage) setStage(st.stage); }
+    if (j.role === "super_admin") { const pm = await (await fetch("/api/admin/payment-method", { headers: h(token!) })).json(); if (pm.method) { setM(pm.method); setHasMethod(true); } const st = await (await fetch("/api/admin/site-stage", { headers: h(token!) })).json(); if (st.stage) setStage(st.stage); if (st.registrationCloses) setCloses(String(st.registrationCloses).slice(0, 10)); }
   }
   async function act(action: string, category: string, amount?: number) {
     setErr(""); setMsg("");
@@ -32,6 +32,11 @@ export default function Payments() {
     setErr(""); setMsg("");
     const r = await fetch("/api/admin/site-stage", { method: "POST", headers: h(token!), body: JSON.stringify({ stage: next }) });
     const j = await r.json(); if (!r.ok) setErr(j.error); else { setStage(next); setMsg("Website stage saved."); }
+  }
+  async function saveCloses() {
+    setErr(""); setMsg("");
+    const r = await fetch("/api/admin/site-stage", { method: "POST", headers: h(token!), body: JSON.stringify({ registrationCloses: closes ? `${closes}T23:59:59+03:00` : null }) });
+    const j = await r.json(); if (!r.ok) setErr(j.error); else setMsg(closes ? "Registration will close at the end of that day (East Africa time)." : "Registration has no closing date.");
   }
   async function saveMethod(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setMsg("");
@@ -82,6 +87,12 @@ export default function Payments() {
             <option value="registration">Registration (current)</option>
             <option value="voting">Voting open to the public</option>
           </select>
+          <div className="mt-5 border-t border-gold/20 pt-4">
+            <label className="text-sm">Registration closes at the end of this day
+              <input type="date" value={closes} onChange={(e) => setCloses(e.target.value)} className={`${input} ml-3`} /></label>
+            <button type="button" className={`${btn} ml-3`} onClick={saveCloses}>Save closing date</button>
+            <p className="mt-2 text-xs text-ivory/60">Leave empty for no closing date. After the closing date the form shows "Registration has closed".</p>
+          </div>
         </section>)}
     </main>);
 }

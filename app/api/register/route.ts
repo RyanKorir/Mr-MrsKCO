@@ -10,7 +10,7 @@ const normPhone = (p: string) => { const d = p.replace(/[\s-]/g, "").replace(/^\
 
 export async function POST(req: Request) {
   const st = await getSettings();
-  if (!st.open) return fail("Registration has not opened yet.", 403);
+  if (!st.open) return fail(st.phase === "closed" ? "Registration has closed." : "Registration has not opened yet.", 403);
   const f = await req.formData();
   const g = (k: string) => String(f.get(k) ?? "").trim();
   const photo = f.get("photo");
