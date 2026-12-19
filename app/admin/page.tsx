@@ -9,7 +9,7 @@ const btn = "px-3 py-1.5 text-sm border border-gold/60 text-gold hover:bg-gold h
 type C = any;
 
 export default function Admin() {
-  const [token, setToken] = useState<string | null>(null), [err, setErr] = useState(""), [data, setData] = useState<{ contestants: C[]; fashionWeek: C[] } | null>(null);
+  const [token, setToken] = useState<string | null>(null), [err, setErr] = useState(""), [data, setData] = useState<{ contestants: C[]; fashionWeek: C[]; groupLink?: string | null } | null>(null);
   const [tab, setTab] = useState<"contestants" | "fashion">("contestants"), [filter, setFilter] = useState("submitted"), [busy, setBusy] = useState(""), [note, setNote] = useState(""), [sent, setSent] = useState<string[]>([]);
 
   useEffect(() => { sb.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); }, []);
@@ -65,7 +65,7 @@ export default function Admin() {
       </form>
     </main>);
 
-  const text = (c: C) => approvalText({ name: c.stage_name || c.full_name.split(" ")[0], title: c.divisions?.title, no: c.contestant_no });
+  const text = (c: C) => approvalText({ name: c.stage_name || c.full_name.split(" ")[0], title: c.divisions?.title, no: c.contestant_no, group: data?.groupLink });
   const wa = (c: C) => `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(text(c))}`;
 
   return (

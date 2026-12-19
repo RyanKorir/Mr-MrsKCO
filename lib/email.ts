@@ -40,5 +40,5 @@ export async function notifyApplication(o: { kind: string; name: string; email: 
   ]);
 }
 export const alertOrganiser = (subject: string, html: string) => send(process.env.ORGANISER_EMAIL || "", subject, html);
-export const sendApprovalEmail = (o: { to: string; name: string; title: string; no: number | null }) =>
-  send(o.to, "You are approved – Mr & Miss Kericho 2027", `<p>${esc(approvalText(o))}</p><p>Dwell Events Limited</p>`);
+export const sendApprovalEmail = (o: { to: string; name: string; title: string; no: number | null; group?: string | null }) =>
+  send(o.to, "You are approved – Mr & Miss Kericho 2027", `<p>${esc(approvalText({ name: o.name, title: o.title, no: o.no }))}</p>${o.group ? `<p>Join the contestants' WhatsApp group for updates (parents or guardians should join for contestants under 18): <a href="${esc(o.group)}">${esc(o.group)}</a></p>` : ""}<p>Dwell Events Limited</p>`);

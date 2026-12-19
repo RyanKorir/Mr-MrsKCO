@@ -15,7 +15,7 @@ const DIVS = [
 const input = "w-full border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
 
 export default function Register() {
-  const [gender, setGender] = useState(""), [div, setDiv] = useState(""), [status, setStatus] = useState<{ open: boolean; phase?: string; opens?: string; closes?: string | null; fees?: Record<string, number>; method?: Method | null }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
+  const [gender, setGender] = useState(""), [div, setDiv] = useState(""), [group, setGroup] = useState(""), [status, setStatus] = useState<{ open: boolean; phase?: string; opens?: string; closes?: string | null; fees?: Record<string, number>; method?: Method | null }>({ open: true }), [dob, setDob] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ref, setRef] = useState("");
   useEffect(() => { fetch("/api/status").then((r) => r.json()).then(setStatus).catch(() => {}); }, []);
   const shown = DIVS.filter(([v]) => !gender || (gender === "male" ? v.endsWith("-mr") : v.endsWith("-miss")));
   const fee = status.fees?.[div] ?? 0;
@@ -32,7 +32,7 @@ export default function Register() {
       const r = await fetch("/api/register", { method: "POST", body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      setRef(j.reference);
+      setRef(j.reference); setGroup(j.groupLink ?? "");
     } catch (x: any) { setErr(x.message || "Something went wrong. Please try again."); }
     setBusy(false);
   }
@@ -43,6 +43,12 @@ export default function Register() {
       <p className="mt-4">Your registration code is <b className="text-gold">{ref}</b>.</p>
       <button type="button" className="mt-3 border border-gold/60 px-3 py-1.5 text-sm text-gold" onClick={() => navigator.clipboard?.writeText(ref)}>Copy code</button>
       <p className="mt-6 text-ivory/80">Keep this code safe and quote it if you contact the organisers. They will review your application and contact you on WhatsApp or email.</p>
+      {group && (
+        <div className="mt-8 border border-gold/40 p-4 text-left">
+          <p className="font-display text-lg text-gold">Join the contestants' WhatsApp group</p>
+          <p className="mt-1 text-sm text-ivory/80">For announcements and updates. Parents or guardians should join for contestants under 18. The group admins approve every request to join, so please use your real name.</p>
+          <a href={group} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-block bg-gold px-5 py-2 font-semibold text-black">Request to join</a>
+        </div>)}
     </main>);
 
   if (!status.open) return (

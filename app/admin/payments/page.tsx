@@ -11,7 +11,7 @@ type Fee = { category: string; approved_amount_kes: number | null; proposed_amou
 export default function Payments() {
   const [token, setToken] = useState<string | null | undefined>(undefined), [role, setRole] = useState(""), [fees, setFees] = useState<Fee[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({}), [msg, setMsg] = useState(""), [err, setErr] = useState("");
-  const [m, setM] = useState<Partial<Method>>({ type: "till" }), [hasMethod, setHasMethod] = useState(false), [stage, setStage] = useState("registration"), [closes, setCloses] = useState("");
+  const [m, setM] = useState<Partial<Method>>({ type: "till" }), [hasMethod, setHasMethod] = useState(false), [stage, setStage] = useState("registration"), [closes, setCloses] = useState(""), [wa, setWa] = useState("");
   const h = (t: string) => ({ Authorization: `Bearer ${t}`, "Content-Type": "application/json" });
 
   useEffect(() => { sb.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); }, []);
@@ -20,7 +20,7 @@ export default function Payments() {
     const r = await fetch("/api/admin/fees", { headers: h(token!) });
     if (!r.ok) return setErr("Your account is not allowed to view this page.");
     const j = await r.json(); setRole(j.role); setFees(j.fees);
-    if (j.role === "super_admin") { const pm = await (await fetch("/api/admin/payment-method", { headers: h(token!) })).json(); if (pm.method) { setM(pm.method); setHasMethod(true); } const st = await (await fetch("/api/admin/site-stage", { headers: h(token!) })).json(); if (st.stage) setStage(st.stage); if (st.registrationCloses) setCloses(String(st.registrationCloses).slice(0, 10)); }
+    if (j.role === "super_admin") { const pm = await (await fetch("/api/admin/payment-method", { headers: h(token!) })).json(); if (pm.method) { setM(pm.method); setHasMethod(true); } const st = await (await fetch("/api/admin/site-stage", { headers: h(token!) })).json(); if (st.stage) setStage(st.stage); if (st.registrationCloses) setCloses(String(st.registrationCloses).slice(0, 10)); const w = await (await fetch("/api/admin/whatsapp-link", { headers: h(token!) })).json(); setWa(w.link ?? ""); }
   }
   async function act(action: string, category: string, amount?: number) {
     setErr(""); setMsg("");
@@ -32,6 +32,11 @@ export default function Payments() {
     setErr(""); setMsg("");
     const r = await fetch("/api/admin/site-stage", { method: "POST", headers: h(token!), body: JSON.stringify({ stage: next }) });
     const j = await r.json(); if (!r.ok) setErr(j.error); else { setStage(next); setMsg("Website stage saved."); }
+  }
+  async function saveWa(clear = false) {
+    setErr(""); setMsg("");
+    const r = await fetch("/api/admin/whatsapp-link", { method: "POST", headers: h(token!), body: JSON.stringify({ link: clear ? null : wa }) });
+    const j = await r.json(); if (!r.ok) setErr(j.error); else { setWa(j.link ?? ""); setMsg(j.link ? "WhatsApp link saved." : "WhatsApp link removed."); }
   }
   async function saveCloses() {
     setErr(""); setMsg("");
@@ -93,6 +98,24 @@ export default function Payments() {
             <button type="button" className={`${btn} ml-3`} onClick={saveCloses}>Save closing date</button>
             <p className="mt-2 text-xs text-ivory/60">Leave empty for no closing date. After the closing date the form shows "Registration has closed".</p>
           </div>
+        </section>)}
+      {boss && (
+        <section className="mt-8 border border-gold/30 p-4">
+          <h2 className="font-display text-xl text-gold">WhatsApp group link (Super Admin only)</h2>
+          <p className="mt-1 text-sm text-ivory/75">Shown only after someone submits an application, and added to approval messages. It is never on a public page.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input aria-label="WhatsApp group link" value={wa} onChange={(e) => setWa(e.target.value)} placeholder="https://chat.whatsapp.com/…" className={`${input} min-w-0 flex-1`} />
+            <button type="button" className={btn} onClick={() => saveWa()}>Save</button>
+            <button type="button" className={btn} onClick={() => saveWa(true)}>Remove</button>
+          </div>
+          <p className="mt-4 text-sm text-gold">Do these in WhatsApp (Group info → Group settings):</p>
+          <ul className="mt-1 list-disc pl-5 text-sm text-ivory/80">
+            <li>Turn on <b>Approve new participants</b>, so you review every join request.</li>
+            <li>Set <b>Send messages</b> and <b>Edit group settings</b> to admins only if it is an announcement group.</li>
+            <li>Turn on <b>Two-step verification</b> on every admin's phone.</li>
+            <li>Pin a rules message. Do not @mention members in announcements, because it shows their phone numbers.</li>
+            <li>If spam appears, <b>Reset invite link</b>, then paste the new link here.</li>
+          </ul>
         </section>)}
     </main>);
 }

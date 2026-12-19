@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/supabase-server";
 import { getSettings } from "@/lib/settings";
 import { notifyApplication } from "@/lib/email";
+import { getGroupLink } from "@/lib/community";
 import { validateLocation } from "@/lib/kericho";
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -70,5 +71,5 @@ export async function POST(req: Request) {
     return fail(error.code === "23505" && error.message.includes("payment_ref") ? "This M-Pesa code has already been used for another application." : error.code === "23505" ? "You have already applied in this category with this email or WhatsApp number." : "Could not save your application. Please try again.", error.code === "23505" ? 409 : 500);
   }
   await notifyApplication({ kind: "contestant", name: fullName, email, reference: data.referral_code, detail: slug });
-  return NextResponse.json({ reference: data.referral_code });
+  return NextResponse.json({ reference: data.referral_code, groupLink: await getGroupLink() });
 }
