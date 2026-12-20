@@ -1,4 +1,5 @@
 import { approvalText } from "./messages";
+import { stageMessage, type StageInfo } from "./stages";
 // Sends mail via Gmail SMTP (GMAIL_USER + GMAIL_APP_PASSWORD) or Resend (RESEND_API_KEY). With neither set it silently skips,
 // so email problems never block registration or approvals. Replies always go to the event's inbox.
 const REPLY_TO = process.env.EMAIL_REPLY_TO || "info@mrandmrskericho.co.ke";
@@ -42,3 +43,6 @@ export async function notifyApplication(o: { kind: string; name: string; email: 
 export const alertOrganiser = (subject: string, html: string) => send(process.env.ORGANISER_EMAIL || "", subject, html);
 export const sendApprovalEmail = (o: { to: string; name: string; title: string; no: number | null; group?: string | null }) =>
   send(o.to, "You are approved – Mr & Miss Kericho 2027", `<p>${esc(approvalText({ name: o.name, title: o.title, no: o.no }))}</p>${o.group ? `<p>Join the contestants' WhatsApp group for updates (parents or guardians should join for contestants under 18): <a href="${esc(o.group)}">${esc(o.group)}</a></p>` : ""}<p>Dwell Events Limited</p>`);
+
+export const sendStageEmail = (o: { to: string; name: string; stage: StageInfo }) =>
+  send(o.to, `Next stage: ${o.stage.name} – Mr & Miss Kericho 2027`, `<p>${esc(stageMessage(o.name, o.stage))}</p><p>Dwell Events Limited</p>`);

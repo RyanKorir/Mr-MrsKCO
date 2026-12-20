@@ -1,9 +1,12 @@
 import { getStage } from "@/lib/stage";
+import { adminClient } from "@/lib/supabase-server";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "How it works – Mr & Miss Kericho 2027" };
 
 export default async function HowItWorks() {
   const voting = (await getStage()) === "voting";
+  let stages: { name: string; description: string | null; event_date: string | null }[] = [];
+  try { const { data } = await adminClient().from("stages").select("name, description, event_date").order("sort").order("id"); stages = data ?? []; } catch {}
   const contestant = [
     ["Fill in the form", "Choose your category and enter your details and a clear photo. Under 18? A parent or guardian adds their name, phone and consent."],
     ["Save your registration code", "You will see it on screen right after you submit."],
@@ -45,6 +48,15 @@ export default async function HowItWorks() {
       <a href="/register" className="mt-6 inline-block bg-gold px-7 py-3 font-semibold text-black">Register as a contestant</a>
       {voting && <><h2 id="vote" className="mt-16 font-display text-2xl">I want to vote</h2><Steps items={voter} />
         <a href="/vote" className="mt-6 inline-block border border-gold px-7 py-3 text-gold">Go to the Vote page</a></>}
+      {stages.length > 0 && (<>
+        <h2 className="mt-16 font-display text-2xl">The road to the Grand Finale</h2>
+        <ol className="mt-4 grid gap-3">
+          {[{ name: "Registration", description: "Apply online. The organisers review every application.", event_date: null }, ...stages].map((x, i) => (
+            <li key={x.name} className="flex gap-4 border border-gold/30 p-4">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold font-display text-gold" aria-hidden>{i + 1}</span>
+              <div><p className="font-display text-lg">{x.name}{x.event_date && <span className="ml-2 text-sm text-gold">{new Date(x.event_date + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric" })}</span>}</p>{x.description && <p className="mt-1 text-sm text-ivory/80">{x.description}</p>}</div>
+            </li>))}
+        </ol></>)}
       <h2 className="mt-16 font-display text-2xl">Questions</h2>
       <div className="mt-4 divide-y divide-gold/25 border-y border-gold/25">
         {faq.map(([q, a]) => (

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { approvalText } from "@/lib/messages";
+import { stageMessage } from "@/lib/stages";
 
 const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 const input = "w-full border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
@@ -9,8 +10,8 @@ const btn = "px-3 py-1.5 text-sm border border-gold/60 text-gold hover:bg-gold h
 type C = any;
 
 export default function Admin() {
-  const [token, setToken] = useState<string | null>(null), [err, setErr] = useState(""), [data, setData] = useState<{ contestants: C[]; fashionWeek: C[]; groupLink?: string | null } | null>(null);
-  const [tab, setTab] = useState<"contestants" | "fashion">("contestants"), [filter, setFilter] = useState("submitted"), [busy, setBusy] = useState(""), [note, setNote] = useState(""), [sent, setSent] = useState<string[]>([]);
+  const [token, setToken] = useState<string | null>(null), [err, setErr] = useState(""), [data, setData] = useState<{ contestants: C[]; fashionWeek: C[]; groupLink?: string | null; stages?: C[] } | null>(null);
+  const [tab, setTab] = useState<"contestants" | "fashion">("contestants"), [filter, setFilter] = useState("submitted"), [busy, setBusy] = useState(""), [note, setNote] = useState(""), [sent, setSent] = useState<string[]>([]), [stageFilter, setStageFilter] = useState("all");
 
   useEffect(() => { sb.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); }, []);
   useEffect(() => { if (token) load(); }, [token]);
@@ -43,6 +44,18 @@ export default function Admin() {
     const r = await fetch("/api/admin/cleanup-photos", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
     const j = await r.json(); if (!r.ok) setErr(j.error); else setNote(`Removed ${j.removed} unused photo file(s).`);
   }
+  async function move(id: string, action: string) {
+    setErr(""); setNote("");
+    const r = await fetch("/api/admin/stage-move", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+    const j = await r.json(); if (!r.ok) setErr(j.error); else { setNote("Stage updated."); await load(); }
+  }
+  const stageWa = (c: C, st: C) => `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(stageMessage(c.stage_name || c.full_name.split(" ")[0], st))}`;
+  async function emailStage(c: C) {
+    setBusy("m" + c.id); setErr(""); setNote("");
+    const r = await fetch("/api/admin/notify", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, kind: "stage" }) });
+    const j = await r.json(); if (r.ok) setNote(`Stage email sent to ${j.to}.`); else setErr(j.error);
+    setBusy("");
+  }
   async function emailApproval(c: C) {
     setBusy("m" + c.id); setErr(""); setNote("");
     const r = await fetch("/api/admin/notify", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id }) });
@@ -50,7 +63,7 @@ export default function Admin() {
     if (r.ok) { setSent((x) => [...x, c.id]); setNote(`Approval email sent to ${j.to}.`); } else setErr(j.error);
     setBusy("");
   }
-  const list = useMemo(() => (tab === "contestants" ? data?.contestants : data?.fashionWeek)?.filter((x: C) => filter === "all" || x.status === filter) ?? [], [data, tab, filter]);
+  const list = useMemo(() => (tab === "contestants" ? data?.contestants : data?.fashionWeek)?.filter((x: C) => filter === "all" || x.status === filter).filter((x: C) => tab !== "contestants" || filter !== "approved" || stageFilter === "all" || (stageFilter === "out" ? x.stage_state !== "active" : x.stage_state === "active" && String(x.stage_id) === stageFilter)) ?? [], [data, tab, filter, stageFilter]);
   const count = (s: string) => (tab === "contestants" ? data?.contestants : data?.fashionWeek)?.filter((x: C) => x.status === s).length ?? 0;
 
   if (!token) return (
@@ -73,13 +86,17 @@ export default function Admin() {
       <meta name="robots" content="noindex" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl text-gold">Applications</h1>
-        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><a href="/admin/payments" className={btn}>Payments</a><a href="/admin/sponsors" className={btn}>Sponsors</a><button className={btn} onClick={cleanup}>Clean up unused photos</button><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
+        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><a href="/admin/payments" className={btn}>Payments</a><a href="/admin/stages" className={btn}>Stages</a><a href="/admin/sponsors" className={btn}>Sponsors</a><button className={btn} onClick={cleanup}>Clean up unused photos</button><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {(["contestants", "fashion"] as const).map((t) => <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? "bg-gold !text-black" : ""}`}>{t === "contestants" ? "Contestants" : "Fashion Week"}</button>)}
         <span className="mx-2 border-l border-gold/30" />
         {["submitted", "under_review", "approved", "rejected", "all"].map((s) => <button key={s} onClick={() => setFilter(s)} className={`${btn} ${filter === s ? "bg-gold !text-black" : ""}`}>{s.replace("_", " ")}{s !== "all" ? ` (${count(s)})` : ""}</button>)}
       </div>
+      {tab === "contestants" && filter === "approved" && (data?.stages?.length ?? 0) > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span className="text-ivory/70">Stage:</span>
+          {[["all", "All"], ...(data?.stages ?? []).map((x: C) => [String(x.id), x.name]), ["out", "Not selected"]].map(([k, l]) => <button key={k} onClick={() => setStageFilter(k)} className={`${btn} ${stageFilter === k ? "bg-gold !text-black" : ""}`}>{l}</button>)}
+        </div>)}
       {err && <p role="alert" className="mt-4 text-red-300">{err}</p>}
       {note && <p role="status" className="mt-4 text-gold">{note}</p>}
       {!data && <p className="mt-8 text-ivory/70">Loading…</p>}
@@ -97,6 +114,21 @@ export default function Admin() {
                   {c.payment_status !== "verified" && <button className={`${btn} ml-2`} onClick={() => pay(c.id, "verified")}>Payment verified</button>}
                   {c.payment_status !== "waived" && <button className={`${btn} ml-2`} onClick={() => pay(c.id, "waived")}>Waive fee</button>}</p>)}
               {(c.bio || c.talent) && <p className="mt-2 text-sm text-ivory/85">{c.bio} {c.talent}</p>}
+              {tab === "contestants" && c.status === "approved" && (() => {
+                const st = data?.stages ?? [], i = st.findIndex((x: C) => x.id === c.stage_id), cur = st[i], nxt = st[i + 1], prv = i > 0 ? st[i - 1] : null;
+                return (
+                  <div className="mt-3 border-t border-gold/20 pt-3 text-sm">
+                    <p>Stage: <b className="text-gold">{cur ? cur.name : "Not placed yet"}</b>{c.stage_state !== "active" && <span className="ml-2 text-red-300">({c.stage_state === "eliminated" ? "not selected" : c.stage_state})</span>}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {c.stage_state === "active" ? (<>
+                        {(nxt || (!cur && st[0])) && <button className={btn} onClick={() => move(c.id, "advance")}>Approve for {(nxt ?? st[0]).name}</button>}
+                        {prv && <button className={btn} onClick={() => move(c.id, "back")}>Back to {prv.name}</button>}
+                        <button className={btn} onClick={() => confirm("Mark this contestant as not selected?") && move(c.id, "eliminate")}>Not selected</button>
+                        {cur && <><a className={btn} target="_blank" rel="noopener noreferrer" href={stageWa(c, cur)}>Stage message on WhatsApp</a><button className={btn} disabled={busy === "m" + c.id} onClick={() => emailStage(c)}>Stage message by email</button></>}
+                      </>) : <button className={btn} onClick={() => move(c.id, "restore")}>Restore</button>}
+                    </div>
+                  </div>);
+              })()}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="border border-ivory/30 px-2 py-1 text-xs">{c.status.replace("_", " ")}</span>
                 <button disabled={busy === c.id} className={btn} onClick={() => review(c.id, "approve", tab === "fashion" ? "fashion_week" : "contestants")}>Approve</button>
