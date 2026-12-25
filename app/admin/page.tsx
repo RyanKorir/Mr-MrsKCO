@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { approvalText } from "@/lib/messages";
 import { stageMessage } from "@/lib/stages";
+import { render, buildVars } from "@/lib/render";
 
 const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 const input = "w-full border border-gold/40 bg-black/40 px-3 py-2 text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
@@ -10,7 +11,7 @@ const btn = "px-3 py-1.5 text-sm border border-gold/60 text-gold hover:bg-gold h
 type C = any;
 
 export default function Admin() {
-  const [token, setToken] = useState<string | null>(null), [err, setErr] = useState(""), [data, setData] = useState<{ contestants: C[]; fashionWeek: C[]; groupLink?: string | null; stages?: C[] } | null>(null);
+  const [token, setToken] = useState<string | null>(null), [err, setErr] = useState(""), [data, setData] = useState<{ contestants: C[]; fashionWeek: C[]; groupLink?: string | null; stages?: C[]; templates?: C[]; role?: string } | null>(null);
   const [tab, setTab] = useState<"contestants" | "fashion">("contestants"), [filter, setFilter] = useState("submitted"), [busy, setBusy] = useState(""), [note, setNote] = useState(""), [sent, setSent] = useState<string[]>([]), [stageFilter, setStageFilter] = useState("all");
 
   useEffect(() => { sb.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); }, []);
@@ -49,7 +50,7 @@ export default function Admin() {
     const r = await fetch("/api/admin/stage-move", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
     const j = await r.json(); if (!r.ok) setErr(j.error); else { setNote("Stage updated."); await load(); }
   }
-  const stageWa = (c: C, st: C) => `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(stageMessage(c.stage_name || c.full_name.split(" ")[0], st))}`;
+  const stageWa = (c: C, st: C) => { const t = tpl("stage_selected"); const msg = t ? render(t.body, buildVars(c, { stage: st, groupLink: data?.groupLink })) : stageMessage(c.stage_name || c.full_name.split(" ")[0], st); return `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(msg)}`; };
   async function emailStage(c: C) {
     setBusy("m" + c.id); setErr(""); setNote("");
     const r = await fetch("/api/admin/notify", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, kind: "stage" }) });
@@ -78,7 +79,8 @@ export default function Admin() {
       </form>
     </main>);
 
-  const text = (c: C) => approvalText({ name: c.stage_name || c.full_name.split(" ")[0], title: c.divisions?.title, no: c.contestant_no, group: data?.groupLink });
+  const tpl = (k: string) => data?.templates?.find((t: C) => t.key === k);
+  const text = (c: C) => { const t = tpl("approved"); return t ? render(t.body, buildVars(c, { stage: data?.stages?.find((x: C) => x.id === c.stage_id), groupLink: data?.groupLink })) : approvalText({ name: c.stage_name || c.full_name.split(" ")[0], title: c.divisions?.title, no: c.contestant_no, group: data?.groupLink }); };
   const wa = (c: C) => `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(text(c))}`;
 
   return (
@@ -86,7 +88,7 @@ export default function Admin() {
       <meta name="robots" content="noindex" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl text-gold">Applications</h1>
-        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><a href="/admin/payments" className={btn}>Payments</a><a href="/admin/stages" className={btn}>Stages</a><a href="/admin/sponsors" className={btn}>Sponsors</a><button className={btn} onClick={cleanup}>Clean up unused photos</button><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
+        <div className="flex gap-2"><a href="/admin/results" className={btn}>Results</a><a href="/admin/payments" className={btn}>Payments</a><a href="/admin/messages" className={btn}>Messages</a><a href="/admin/stages" className={btn}>Stages</a><a href="/admin/sponsors" className={btn}>Sponsors</a><button className={btn} onClick={cleanup}>Clean up unused photos</button><button className={btn} onClick={async () => { await sb.auth.signOut(); setToken(null); setData(null); }}>Sign out</button></div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {(["contestants", "fashion"] as const).map((t) => <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? "bg-gold !text-black" : ""}`}>{t === "contestants" ? "Contestants" : "Fashion Week"}</button>)}
@@ -134,6 +136,7 @@ export default function Admin() {
                 <button disabled={busy === c.id} className={btn} onClick={() => review(c.id, "approve", tab === "fashion" ? "fashion_week" : "contestants")}>Approve</button>
                 <button disabled={busy === c.id} className={btn} onClick={() => review(c.id, "review", tab === "fashion" ? "fashion_week" : "contestants")}>Under review</button>
                 <button disabled={busy === c.id} className={btn} onClick={() => confirm("Reject this application?") && review(c.id, "reject", tab === "fashion" ? "fashion_week" : "contestants")}>Reject</button>
+                {tab === "contestants" && <a className={btn} href={`/admin/messages?to=${c.id}`}>Message…</a>}
                 {tab === "contestants" && c.status === "approved" && <a className={btn} href={wa(c)} target="_blank" rel="noopener noreferrer">Send approval on WhatsApp</a>}
                 {tab === "contestants" && c.status === "approved" && <button disabled={busy === "m" + c.id} className={btn} onClick={() => emailApproval(c)}>{sent.includes(c.id) ? "Email sent ✓ (send again)" : busy === "m" + c.id ? "Sending…" : "Send approval by email"}</button>}
               </div>

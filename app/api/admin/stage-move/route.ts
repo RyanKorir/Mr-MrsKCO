@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/admin-auth";
+import { sendToContestant } from "@/lib/messaging";
 const err = (m: string, s = 400) => NextResponse.json({ error: m }, { status: s });
 
 export async function POST(req: Request) {
@@ -18,5 +19,7 @@ export async function POST(req: Request) {
   const { error } = await s.db.from("contestants").update(patch).eq("id", id); if (error) return err("Update failed.", 500);
   await s.db.from("contestant_stage_log").insert({ contestant_id: id, from_stage: c.stage_id, to_stage: to, decision: action, note: typeof note === "string" ? note.slice(0, 300) : null, decided_by: s.id });
   await s.db.from("audit_logs").insert({ actor: s.id, action: "stage_" + action, detail: { contestant: id, to } });
+  if (action === "advance") await sendToContestant(s.db, id, { key: "stage_selected", by: s.id });
+  if (action === "eliminate") await sendToContestant(s.db, id, { key: "stage_not_selected", by: s.id });
   return NextResponse.json({ ok: true });
 }

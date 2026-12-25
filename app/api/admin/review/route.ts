@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/admin-auth";
 import { sendApprovalEmail } from "@/lib/email";
 import { getGroupLink } from "@/lib/community";
+import { sendToContestant } from "@/lib/messaging";
 
 export async function POST(req: Request) {
   const s = await requireStaff(req);
@@ -23,10 +24,7 @@ export async function POST(req: Request) {
     if (first) await s.db.from("contestants").update({ stage_id: first.id }).eq("id", id).is("stage_id", null);
   }
   let emailed = false;
-  if (action === "approve" && before?.status !== "approved") {
-    const { data: c } = await s.db.from("contestants").select("email, full_name, stage_name, contestant_no, divisions(title)").eq("id", id).single();
-    if (c) emailed = await sendApprovalEmail({ to: c.email, name: c.stage_name || c.full_name.split(" ")[0], title: (c as any).divisions?.title, no: c.contestant_no, group: await getGroupLink() });
-    if (emailed) await s.db.from("audit_logs").insert({ actor: s.id, action: "approval_email_sent", detail: { contestant: id } });
-  }
+  if (action === "approve" && before?.status !== "approved") emailed = !!(await sendToContestant(s.db, id, { key: "approved", by: s.id })).ok;
+  if (action === "reject" && before?.status !== "rejected") await sendToContestant(s.db, id, { key: "rejected", by: s.id });
   return NextResponse.json({ ...data, emailed });
 }

@@ -3,6 +3,7 @@ import { adminClient } from "@/lib/supabase-server";
 import { getSettings } from "@/lib/settings";
 import { notifyApplication } from "@/lib/email";
 import { getGroupLink } from "@/lib/community";
+import { sendToContestant } from "@/lib/messaging";
 import { validateLocation } from "@/lib/kericho";
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -64,12 +65,13 @@ export async function POST(req: Request) {
     date_of_birth: dobStr, constituency: loc.constituency, ward: loc.ward, bio: g("bio") || null, talent: g("talent") || null, photo_path: path, thumb_path: thumbPath, payment_ref: payRef, payment_phone: payPhone, payment_amount_kes: fee > 0 ? fee : null, payment_status: fee > 0 ? "claimed" : "not_required",
     is_minor: minor, guardian_name: g("guardianName") || null, guardian_phone: g("guardianPhone") || null,
     guardian_consent: minor, consent_at: minor ? now : null, rules_accepted_at: now, status: "submitted",
-  }).select("referral_code").single();
+  }).select("id, referral_code").single();
   if (error) {
     await db.storage.from("contestant-photos").remove([path]); // don't leave an orphan photo
     if (thumbPath) await db.storage.from("contestant-thumbs").remove([thumbPath]);
     return fail(error.code === "23505" && error.message.includes("payment_ref") ? "This M-Pesa code has already been used for another application." : error.code === "23505" ? "You have already applied in this category with this email or WhatsApp number." : "Could not save your application. Please try again.", error.code === "23505" ? 409 : 500);
   }
-  await notifyApplication({ kind: "contestant", name: fullName, email, reference: data.referral_code, detail: slug });
+  await notifyApplication({ kind: "contestant", name: fullName, email, reference: data.referral_code, detail: slug, skipApplicant: true });
+  await sendToContestant(db, data.id, { key: "registration_received" });
   return NextResponse.json({ reference: data.referral_code, groupLink: await getGroupLink() });
 }

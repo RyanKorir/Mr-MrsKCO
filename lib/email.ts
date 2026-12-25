@@ -32,11 +32,13 @@ async function send(to: string, subject: string, html: string): Promise<boolean>
     return res.ok;
   } catch (e: any) { console.error("email_failed", e?.code ?? "", e?.message ?? ""); return false; }
 }
-export async function notifyApplication(o: { kind: string; name: string; email: string; reference?: string; detail: string }) {
+export const sendMail = (to: string, subject: string, html: string) => send(to, subject, html);
+export const textToHtml = (t: string) => esc(t).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>");
+export async function notifyApplication(o: { kind: string; name: string; email: string; reference?: string; detail: string; skipApplicant?: boolean }) {
   const org = process.env.ORGANISER_EMAIL;
   await Promise.all([
     org ? send(org, `New ${o.kind} application: ${o.name}`, `<p>${esc(o.name)} applied (${esc(o.detail)}).</p>${o.reference ? `<p>Registration code: ${esc(o.reference)}</p>` : ""}<p>Contact: ${esc(o.email)}</p>`) : Promise.resolve(false),
-    send(o.email, "We received your application – Mr & Miss Kericho 2027",
+    o.skipApplicant ? Promise.resolve(false) : send(o.email, "We received your application – Mr & Miss Kericho 2027",
       `<p>Hello ${esc(o.name)},</p><p>Thank you for applying to Mr &amp; Miss Kericho 2027.${o.reference ? ` Your registration code is <b>${esc(o.reference)}</b>.` : ""}</p><p>The organisers will review your application and contact you on WhatsApp.</p>`),
   ]);
 }
